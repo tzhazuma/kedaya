@@ -328,15 +328,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          $tag = 'live-build'
-          gh release view $tag -R $env:REPO 2>$null | Out-Null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create $tag -R $env:REPO --prerelease --title 'Live build（验证用）' `
-              --notes '连真实后端的包，仅供验证；隧道域名漂移后会失效。'
-          }
+          # 幂等：create 失败（已存在）不当作错误，重点看 upload 的结果。
+          gh release create live-build -R $env:REPO --prerelease `
+            --title "Live build" `
+            --notes "Verified builds that point at a real backend; the tunnel domain may change." 2>$null
+          Write-Host "create exit=$LASTEXITCODE (已存在时为非 0，忽略)"
+          $failed = $false
           Get-ChildItem build/artifacts/*.zip | ForEach-Object {
-            gh release upload $tag $_.FullName --clobber -R $env:REPO
+            Write-Host "uploading $($_.Name)"
+            gh release upload live-build $_.FullName --clobber -R $env:REPO
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
           }
+          if ($failed) { throw "live-build 上传失败" }
 
   # ------------------------------------------------------------------
   # Linux x64：tar.gz + deb
