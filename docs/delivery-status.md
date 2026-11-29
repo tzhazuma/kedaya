@@ -14,7 +14,7 @@
 | Linux arm64 | `tar.gz` + `deb` | 19.4 / 15.4 MB | 原生 arm64 runner 构建 |
 | macOS arm64 | `dmg` + `zip` | 23.9 / 20.8 MB | 未签名，首次打开需右键 |
 | HarmonyOS | `release-unsigned.hap` | 26.2 MB | **未签名**，`hdc install` 会被拒；本地构建 `versionName 0.2.2 / versionCode 13` 已核对 |
-| 微信小程序 | `miniapp-weapp.zip` | 1.9 MB | 导入开发者工具可用；上传需真实 AppID |
+| 微信小程序 | `miniapp-weapp.zip` | 1.9 MB | 导入开发者工具可用；上传需真实 AppID。0.2.2 起打 `mobile-vX.Y.Z-miniapp` tag 即由 CI 构建并自动入 Release |
 | 校验 | `SHA256SUMS` | — | CI 产出 |
 
 0.2.x 相对 0.1.9 的变化集中在 **Flutter 客户端的信息架构与登录体验**：
@@ -44,7 +44,7 @@ macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/bui
 | Linux arm64 | `tar.gz` + `deb` | 20.3 / 16.2 MB | 交叉编译 + qemu 跑过 AOT |
 | macOS arm64 | `dmg` + `zip` | 25.0 / 21.8 MB | 未签名，首次打开需右键 |
 | HarmonyOS | `release-unsigned.hap` | 26.2 MB | **未签名**，`hdc install` 会被拒 |
-| 微信小程序 | `miniapp-weapp.zip` | 1.9 MB | 导入开发者工具可用；上传需真实 AppID |
+| 微信小程序 | `miniapp-weapp.zip` | 1.9 MB | 导入开发者工具可用；上传需真实 AppID。0.2.2 起打 `mobile-vX.Y.Z-miniapp` tag 即由 CI 构建并自动入 Release |
 | 校验 | `SHA256SUMS` × 4 | — | 各平台独立 |
 
 本机 `Downloads/kedaya-dist/` 已下载全部 11 份资产（android / ios / macos / linux / harmonyos / miniapp / checksums），
