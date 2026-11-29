@@ -50,9 +50,11 @@ on:
   push:
     tags:
       - "mobile-v*"
-      # `mobile-vX.Y.Z-arm64` 只驱动 Windows ARM64 工作流（产物并入同一个 Release）。
-      # 不排除的话，主构建会把 -arm64 当成一个独立 Release 再发一遍全平台包。
+      # `mobile-vX.Y.Z-arm64` / `-miniapp` 分别只驱动 Windows ARM64 与小程序工作流
+      # （产物并入同一个 Release）。不排除的话，主构建会把后缀当成独立 Release
+      # 再发一遍全平台包。
       - "!mobile-v*-arm64"
+      - "!mobile-v*-miniapp"
 
 concurrency:
   group: mobile-build-${{ github.ref }}
@@ -704,6 +706,8 @@ jobs:
         startsWith(github.ref, 'refs/tags/mobile-v') ||
         inputs.publish_release == true
       ) &&
+      !endsWith(github.ref_name, '-arm64') &&
+      !endsWith(github.ref_name, '-miniapp') &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
