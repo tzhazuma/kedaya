@@ -311,6 +311,27 @@ export class MailService {
    * 两个写入分别 try/catch：标记失败不能掩盖原始错误（否则用户看到的是
    * "数据库错误"而不是"IMAP 拉取失败"）。
    */
+  /**
+   * 定时同步：遍历所有 `active` 账号逐个 `sync`。
+   *
+   * 单个账号失败**不影响**其它账号 —— 某人换了密码不该让全站同步停摆；
+   * 失败数交给 worker 打日志，客户端下次手动同步仍会拿到具体的上游错误。
+   */
+  async syncAll(): Promise<{ accounts: number; synced: number; failed: number }> {
+    const userIds = await this.accounts.listActiveUserIds();
+    let synced = 0;
+    let failed = 0;
+    for (const userId of userIds) {
+      try {
+        await this.sync(userId);
+        synced += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    return { accounts: userIds.length, synced, failed };
+  }
+
   private async markFailed(account: MailAccountRecord): Promise<void> {
     try {
       await this.messages.markStale(account.id);

@@ -16,6 +16,7 @@
 
 import { Module } from '@nestjs/common';
 import { MailService } from './application/mail.service';
+import { MailSyncWorker } from './application/mail-sync.worker';
 import { MailAccountPrismaRepository } from './data/mail-account.prisma-repository';
 import { MailMessagePrismaRepository } from './data/mail-event.prisma-repository';
 import { MailImapAdapter } from './data/mail-imap.adapter';
@@ -27,6 +28,7 @@ import { MailController } from './mail.controller';
   controllers: [MailController],
   providers: [
     MailService,
+    MailSyncWorker,
     MailAccountPrismaRepository,
     { provide: MAIL_ACCOUNT_PORT, useExisting: MailAccountPrismaRepository },
     MailMessagePrismaRepository,

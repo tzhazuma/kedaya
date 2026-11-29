@@ -86,6 +86,16 @@ export class MailAccountPrismaRepository implements MailAccountPort {
     return result.count > 0;
   }
 
+  /** 定时同步用：只取 userId，不碰邮箱地址与密文。 */
+  async listActiveUserIds(): Promise<string[]> {
+    const rows = await this.prisma.mailAccount.findMany({
+      where: { status: 'active' },
+      select: { userId: true },
+      orderBy: { lastSyncAt: 'asc' },
+    });
+    return rows.map((row) => row.userId);
+  }
+
   async markSyncResult(userId: string, state: MailSyncState): Promise<void> {
     await this.prisma.mailAccount.updateMany({
       where: { userId },

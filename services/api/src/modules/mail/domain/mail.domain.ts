@@ -91,6 +91,13 @@ export interface MailAccountPort {
   /** **硬删**账户行（密文随之消失），返回是否真的删到了行。 */
   deleteByUserId(userId: string): Promise<boolean>;
   markSyncResult(userId: string, state: MailSyncState): Promise<void>;
+  /**
+   * 所有 `status = active` 的账号（定时同步用）。
+   *
+   * 只回 userId：worker 不需要邮箱地址，也不需要密文，
+   * 越少碰这些字段越安全。
+   */
+  listActiveUserIds(): Promise<string[]>;
 }
 
 export const MAIL_ACCOUNT_PORT = Symbol('KEDAYA_MAIL_ACCOUNT_PORT');

@@ -95,6 +95,12 @@ class MemoryAccounts implements MailAccountPort {
     return this.rows.delete(userId);
   }
 
+  async listActiveUserIds(): Promise<string[]> {
+    return [...this.rows.values()]
+      .filter((row) => row.status === 'active')
+      .map((row) => row.userId);
+  }
+
   async markSyncResult(userId: string, state: MailSyncState): Promise<void> {
     const row = this.rows.get(userId);
     if (row !== undefined) {
@@ -210,7 +216,7 @@ function seedAccount(
     status: 'active',
     ...overrides,
   };
-  accounts.rows.set(USER_ID, row);
+  accounts.rows.set(row.userId, row);
   return row;
 }
 
@@ -615,5 +621,30 @@ describe('MailService · 解绑与列表', () => {
     expect(view.items.map((item) => item.title)).toEqual(['早一点的活动', '晚一点的活动']);
     expect(() => assertNoMailCredentialKeys(view)).not.toThrow();
     expect(JSON.stringify(view)).not.toMatch(/password|cipher|cookie|session/i);
+  });
+});
+
+describe('MailService · 定时同步（syncAll）', () => {
+  it('遍历 active 账号；单个账号失败不影响其它', async () => {
+    const { service, accounts, inbox } = build();
+    seedAccount(accounts, { id: 'a1', userId: 'user-a', email: 'a@school.edu' });
+    seedAccount(accounts, { id: 'a2', userId: 'user-b', email: 'b@school.edu' });
+    // 已 stale 的账号不参与
+    seedAccount(accounts, { id: 'a3', userId: 'user-c', email: 'c@school.edu', status: 'stale' });
+
+    inbox.fetchImpl = async (credentials) => {
+      if (credentials.email.startsWith('a@')) throw new Error('IMAP down');
+      return [];
+    };
+
+    const result = await service.syncAll();
+
+    expect(result.accounts).toBe(2);
+    expect(result.synced).toBe(1);
+    expect(result.failed).toBe(1);
+    expect(inbox.fetchCalls.map((call) => call.credentials.email).sort()).toEqual([
+      'a@school.edu',
+      'b@school.edu',
+    ]);
   });
 });

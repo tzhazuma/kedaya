@@ -90,6 +90,12 @@ class MemoryAccounts implements MailAccountPort {
       (row as unknown as { lastSyncAt: Date | null }).lastSyncAt = state.lastSyncAt;
     }
   }
+
+  async listActiveUserIds(): Promise<string[]> {
+    return [...this.rows.values()]
+      .filter((row) => row.status === 'active')
+      .map((row) => row.userId);
+  }
 }
 
 class MemoryMessages implements MailMessageRepository {
