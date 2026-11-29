@@ -70,3 +70,7 @@ apps/mobile/**/GeneratedPluginRegistrant.*
 
 # 朗读模型（60 MB，部署产物不是源码；用 tools/fetch-tts-model.mjs 拉取）
 services/api/models/
+
+# 空壳插件的本地依赖缓存
+apps/mobile/tool/desktop_webview_window_stub/.dart_tool/
+apps/mobile/tool/desktop_webview_window_stub/pubspec.lock

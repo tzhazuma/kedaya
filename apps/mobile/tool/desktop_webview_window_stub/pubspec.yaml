@@ -1,0 +1,12 @@
+name: desktop_webview_window
+description: 空壳替身：Windows ARM64 上没有可用的 WebView2 C++ 实现时用它占位。
+version: 0.3.2
+publish_to: "none"
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter

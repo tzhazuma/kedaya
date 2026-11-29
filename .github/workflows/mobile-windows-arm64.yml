@@ -109,6 +109,22 @@ jobs:
             flutter create --platforms=windows --org cn.shanghaitech --project-name kedaya --no-pub .
           }
 
+      # 内置 WebView 插件的 C++ 在 Windows ARM64 上编不过（GitHub 的
+      # windows-11-vs2026-arm runner 实测失败）。这里换成同 API 的空壳包：
+      # Dart 侧照常编译，运行时 isWebviewAvailable() 恒 false，
+      # 调用方自动回退系统浏览器，不会假装会话可用。
+      - name: ARM64 用空壳替换 desktop_webview_window
+        shell: pwsh
+        run: |
+          $lines = @(
+            '',
+            'dependency_overrides:',
+            '  desktop_webview_window:',
+            '    path: tool/desktop_webview_window_stub'
+          )
+          Add-Content -Path pubspec.yaml -Value $lines -Encoding utf8
+          Get-Content pubspec.yaml -Tail 5
+
       - name: 解析依赖（锁定 pubspec.lock）
         run: flutter pub get
 
