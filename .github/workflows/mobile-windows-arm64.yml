@@ -93,7 +93,9 @@ jobs:
           if (-not $line) { throw "pubspec.yaml is missing the version field" }
           $version = $line.Matches[0].Groups[1].Value.Split('+')[0]
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            $version = $env:GITHUB_REF_NAME -replace '^mobile-v',''
+            # `mobile-v0.2.2-arm64` 里的 `-arm64` 只是路由后缀，不属于版本号，
+            # 否则产物会叫 kedaya-0.2.2-arm64-windows-arm64-….zip。
+            $version = ($env:GITHUB_REF_NAME -replace '^mobile-v','') -replace '-arm64$',''
           }
           $version = $version -replace '[^0-9A-Za-z._-]','-'
           if ([string]::IsNullOrWhiteSpace($version)) { $version = '0.0.0' }

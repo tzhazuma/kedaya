@@ -9,13 +9,16 @@
 | Android | `kedaya-0.2.2-android-universal-debug-signed.apk` | 61.1 MB | debug 签名，可装可跑，不能上架 |
 | iOS | `kedaya-0.2.2-ios-unsigned.zip` | 11.1 MB | **未签名** `Runner.app`，需在你 Mac 上重签 |
 | Windows x64 | `setup.exe` + `portable.zip` | 11.2 / 13.2 MB | 可用，已复制到本机下载目录 |
-| Windows arm64 | `portable-experimental.zip` | — | 实验性；0.2.2 起打 `mobile-vX.Y.Z-arm64` tag 即构建并自动并入同版本 Release，不再需要本机 gh |
+| Windows arm64 | `portable-experimental.zip` | 12.5 MB | 实验性；tag `mobile-vX.Y.Z-arm64` 触发，PE 架构校验为 0xAA64 |
 | Linux x64 | `tar.gz` + `deb` | 19.4 / 15.4 MB | 可用 |
 | Linux arm64 | `tar.gz` + `deb` | 19.4 / 15.4 MB | 原生 arm64 runner 构建 |
 | macOS arm64 | `dmg` + `zip` | 23.9 / 20.8 MB | 未签名，首次打开需右键 |
-| HarmonyOS | `release-unsigned.hap` | 26.2 MB | **未签名**，`hdc install` 会被拒；本地构建 `versionName 0.2.2 / versionCode 13` 已核对 |
+| HarmonyOS | `kedaya-0.2.2-harmonyos-release-unsigned.hap` | 26.2 MB | **未签名**，`hdc install` 会被拒；本地构建 `versionName 0.2.2 / versionCode 13` 已核对 |
 | 微信小程序 | `miniapp-weapp.zip` | 1.9 MB | 导入开发者工具可用；上传需真实 AppID。0.2.2 起打 `mobile-vX.Y.Z-miniapp` tag 即由 CI 构建并自动入 Release |
-| 校验 | `SHA256SUMS` | — | CI 产出 |
+| 校验 | `SHA256SUMS` × 4 | — | 全平台 / 鸿蒙 / 小程序 / Windows arm64 各一份 |
+
+`mobile-v0.2.2` 共 **16 份资产**（12 个安装包 + 4 份校验和）。多余的后缀 Release 已清理，
+发版只需要三种 tag，产物都并入同一 Release。
 
 0.2.x 相对 0.1.9 的变化集中在 **Flutter 客户端的信息架构与登录体验**：
 模块卡片点击直达（不再有「进入模块」二次确认）、`techpie` 不再单独占格子、
@@ -43,7 +46,7 @@ macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/bui
 | Linux x64 | `tar.gz` + `deb` | 20.3 / 16.1 MB | 可用 |
 | Linux arm64 | `tar.gz` + `deb` | 20.3 / 16.2 MB | 交叉编译 + qemu 跑过 AOT |
 | macOS arm64 | `dmg` + `zip` | 25.0 / 21.8 MB | 未签名，首次打开需右键 |
-| HarmonyOS | `release-unsigned.hap` | 26.2 MB | **未签名**，`hdc install` 会被拒 |
+| HarmonyOS | `kedaya-0.2.2-harmonyos-release-unsigned.hap` | 26.2 MB | **未签名**，`hdc install` 会被拒 |
 | 微信小程序 | `miniapp-weapp.zip` | 1.9 MB | 导入开发者工具可用；上传需真实 AppID。0.2.2 起打 `mobile-vX.Y.Z-miniapp` tag 即由 CI 构建并自动入 Release |
 | 校验 | `SHA256SUMS` × 4 | — | 各平台独立 |
 
