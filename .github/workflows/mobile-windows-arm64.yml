@@ -12,8 +12,8 @@ name: Mobile Build · Windows ARM64 (experimental)
 #   windows-arm64 engine 产物（已核对 3.50.1 的 engine 归档存在）。
 # - `flutter build windows` 在 3.50.1 里没有 --target-platform 选项
 #   （build_windows.dart 只按 hostPlatform 决定目标），所以本 workflow 不传它。
-# - 该能力未在 GitHub 托管 runner 上实跑验证，只是实验；只手动触发，
-#   不上传 Release，产物是 portable zip，不含安装器。
+# - 该能力未在 GitHub 托管 runner 上实跑验证，只是实验；产物是 portable zip，
+#   不含安装器。打 `mobile-vX.Y.Z-arm64` tag 时会自动传进对应 Release。
 # - 构建后检查 PE machine 是否为 0xAA64，防止把 x64 二进制冒充成 ARM64。
 on:
   workflow_dispatch:

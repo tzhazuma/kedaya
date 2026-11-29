@@ -9,7 +9,7 @@
 | Android | `kedaya-0.2.2-android-universal-debug-signed.apk` | 61.1 MB | debug 签名，可装可跑，不能上架 |
 | iOS | `kedaya-0.2.2-ios-unsigned.zip` | 11.1 MB | **未签名** `Runner.app`，需在你 Mac 上重签 |
 | Windows x64 | `setup.exe` + `portable.zip` | 11.2 / 13.2 MB | 可用，已复制到本机下载目录 |
-| Windows arm64 | `portable-experimental.zip` | — | 实验性；本次发布待手动触发 `mobile-windows-arm64.yml` |
+| Windows arm64 | `portable-experimental.zip` | — | 实验性；0.2.2 起打 `mobile-vX.Y.Z-arm64` tag 即构建并自动并入同版本 Release，不再需要本机 gh |
 | Linux x64 | `tar.gz` + `deb` | 19.4 / 15.4 MB | 可用 |
 | Linux arm64 | `tar.gz` + `deb` | 19.4 / 15.4 MB | 原生 arm64 runner 构建 |
 | macOS arm64 | `dmg` + `zip` | 23.9 / 20.8 MB | 未签名，首次打开需右键 |
@@ -22,6 +22,9 @@
 场馆页顶部是真实 OA 预约通道、登录页支持内嵌自动取码与整段地址粘贴、
 「我的」页改为常规个人中心。服务端唯一改动是 `auth/cas/login-url` 多返回
 `service`（回调地址）。详见根目录 `AGENTS.md` 的「Flutter 客户端的信息架构」。
+
+本机 `Downloads/kedaya-dist/` 已下载全部 11 份资产（android / ios / macos / linux / harmonyos / miniapp / checksums），
+与 `checksums/SHA256SUMS.txt` 逐一比对**全部一致**（含下载目录里的 Windows 两包）。
 
 macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/build/harmonyos.md`
 （注意：`jbr\bin` 必须进 PATH，否则报 `00308018`）；小程序见 `docs/build/miniapp.md`。
@@ -43,6 +46,9 @@ macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/bui
 | HarmonyOS | `release-unsigned.hap` | 26.2 MB | **未签名**，`hdc install` 会被拒 |
 | 微信小程序 | `miniapp-weapp.zip` | 1.9 MB | 导入开发者工具可用；上传需真实 AppID |
 | 校验 | `SHA256SUMS` × 4 | — | 各平台独立 |
+
+本机 `Downloads/kedaya-dist/` 已下载全部 11 份资产（android / ios / macos / linux / harmonyos / miniapp / checksums），
+与 `checksums/SHA256SUMS.txt` 逐一比对**全部一致**（含下载目录里的 Windows 两包）。
 
 macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/build/harmonyos.md`
 （注意：`jbr\bin` 必须进 PATH，否则报 `00308018`）；小程序见 `docs/build/miniapp.md`。

@@ -1,0 +1,83 @@
+name: Miniapp Build · WeChat（tag 触发即发 Release）
+
+# 小程序此前是「本机 npm run build:weapp → 手工 zip → gh release upload」，
+# 本机 gh 凭证失效时就再也传不上去。现在打 `mobile-vX.Y.Z-miniapp` 即可：
+# CI 重新构建、跑 verify:weapp，再把 zip 传进 `mobile-vX.Y.Z` 这个 Release。
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'mobile-v*-miniapp'
+
+concurrency:
+  group: mobile-miniapp-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  # 仅 tag 触发的上传步骤需要写权限。
+  contents: write
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  miniapp:
+    name: 微信小程序（构建 + 校验 + Release）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run tokens
+      - name: 类型检查与测试
+        run: |
+          npm run typecheck -w @kedaya/miniapp
+          npm run test -w @kedaya/miniapp
+      - name: 构建 weapp
+        run: npm run build:weapp -w @kedaya/miniapp
+      - name: 校验产物
+        run: npm run verify:weapp -w @kedaya/miniapp
+
+      - name: 打包（dist + project.config.json + 导入说明）
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#mobile-v}"
+          VERSION="${VERSION%-miniapp}"
+          TAG="mobile-v${VERSION}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          STAGE=apps/miniapp/release-stage
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+          cp -r apps/miniapp/dist "$STAGE/dist"
+          cp apps/miniapp/project.config.json "$STAGE/project.config.json"
+          cat > "$STAGE/README.txt" <<'TXT'
+          可达鸭 · 微信小程序（Taro 构建产物）
+
+          1. 解压到一个目录；
+          2. 微信开发者工具 → 导入项目 → 选择这个目录；
+          3. AppID 填你自己的小程序 AppID（包内是游客占位 appid）；
+          4. 上传/预览需要真实 AppID + 已备案的服务器域名。
+          TXT
+          ( cd "$STAGE" && zip -qr "../kedaya-${VERSION}-miniapp-weapp.zip" . )
+          ( cd apps/miniapp && sha256sum "kedaya-${VERSION}-miniapp-weapp.zip" > SHA256SUMS.miniapp.txt )
+          ls -lh "apps/miniapp/kedaya-${VERSION}-miniapp-weapp.zip"
+
+      - name: 上传 Release（tag 触发时）
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$REPO" --title "Kedaya mobile $TAG" --generate-notes
+          gh release upload "$TAG" \
+            "apps/miniapp/kedaya-${VERSION}-miniapp-weapp.zip" \
+            apps/miniapp/SHA256SUMS.miniapp.txt --clobber -R "$REPO"
+          gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[].name' | sort
