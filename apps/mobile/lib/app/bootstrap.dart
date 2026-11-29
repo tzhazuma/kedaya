@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../platform/desktop_webview.dart';
 import 'app.dart';
 import 'app_environment.dart';
 import 'app_providers.dart';
@@ -18,8 +20,15 @@ import 'app_runtime.dart';
 ///
 /// **禁止**：启动时阻塞等待网络。首屏必须是缓存或骨架屏。
 /// 本函数是这条时序的**唯一实现**；`main.dart` 只调用它。
-Future<void> bootstrap({AppEnvironment? environment}) async {
+Future<void> bootstrap({
+  AppEnvironment? environment,
+  List<String> args = const <String>[],
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // 桌面端：这个进程可能是 desktop_webview_window 的 WebView 子窗口，
+  // 它要用标题栏 widget 而不是主界面（返回值 true 表示"我就是子窗口"）。
+  if (desktopWebViewSupported && runWebViewTitleBarWidget(args)) return;
 
   final AppEnvironment env = environment ?? AppEnvironment.fromDartDefine();
 

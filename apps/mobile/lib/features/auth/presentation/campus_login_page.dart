@@ -8,6 +8,7 @@ import '../../../application/session_controller.dart';
 import '../../../domain/models/api_request.dart';
 import '../../../domain/models/result.dart';
 import '../../../domain/ports/kedaya_api_port.dart';
+import '../../../platform/desktop_webview.dart';
 import '../../../platform/system_browser.dart';
 import '../../../presentation/components/kedaya_shell.dart';
 import '../../../presentation/theme/kedaya_theme_extension.dart';
@@ -74,6 +75,34 @@ class _CampusLoginPageState extends ConsumerState<CampusLoginPage> {
     });
   }
 
+  /// 桌面端的「客户端持有会话」登录：打开 egate，用户在应用内自己登录。
+  ///
+  /// 登录态由 WebView 自己的 profile 目录保存，所以之后从「校园服务」
+  /// 打开 OA / E云课堂 / 教务时通常不用再登录一次。
+  Future<void> _openSessionLogin() async {
+    const String entry = 'https://egate.shanghaitech.edu.cn/';
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final bool opened = await openDesktopCampusWebView(
+      entry,
+      title: '学校统一身份认证',
+    );
+    if (opened) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('登录完成后关掉那个窗口即可；会话会留在这台设备上')),
+      );
+      return;
+    }
+    if (await openInSystemBrowser(entry)) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('已用系统浏览器打开；当前设备没有可用的内嵌 WebView')),
+      );
+      return;
+    }
+    messenger.showSnackBar(
+      const SnackBar(content: Text('没有可用的浏览器，请检查是否安装了 WebView2 运行时')),
+    );
+  }
+
   Future<void> _openLogin() async {
     final String? url = _loginUrl;
     if (url == null) return;
@@ -136,6 +165,7 @@ class _CampusLoginPageState extends ConsumerState<CampusLoginPage> {
   Widget build(BuildContext context) {
     final KedaYaColors colors = context.kedayaColors;
     final bool embedded = CasWebViewPage.supported;
+    final bool desktopSession = desktopWebViewSupported;
     return KedaYaPageScaffold(
       title: '统一身份登录',
       child: ListView(
@@ -189,6 +219,37 @@ class _CampusLoginPageState extends ConsumerState<CampusLoginPage> {
             ),
           ),
           const SizedBox(height: KedaYaTokens.space4),
+          if (desktopSession) ...<Widget>[
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _openSessionLogin,
+                icon: const Icon(Icons.lock_open, size: 18),
+                label: const Text('在应用内登录学校账号'),
+              ),
+            ),
+            const SizedBox(height: KedaYaTokens.space2),
+            Text(
+              '会打开一个应用内的浏览器窗口。你在里面登录一次，'
+              '密码可以交给浏览器自己记住；之后从「校园服务」打开的 OA、'
+              'E云课堂、教务等会沿用同一份会话，不用反复登录。',
+              style: TextStyle(
+                fontSize: KedaYaTokens.fontSizeXs,
+                height: KedaYaTokens.lineHeightLoose,
+                color: colors.textMuted,
+              ),
+            ),
+            const SizedBox(height: KedaYaTokens.space4),
+            Text(
+              '如果已经拿到授权码（学校为我们的回调注册过 service），也可以用下面的方式登录。',
+              style: TextStyle(
+                fontSize: KedaYaTokens.fontSizeXs,
+                height: KedaYaTokens.lineHeightNormal,
+                color: colors.textMuted,
+              ),
+            ),
+            const SizedBox(height: KedaYaTokens.space2),
+          ],
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(

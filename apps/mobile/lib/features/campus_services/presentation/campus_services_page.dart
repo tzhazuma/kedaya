@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_providers.dart';
 import '../../../domain/ports/webview_port.dart';
+import '../../../platform/desktop_webview.dart';
 import '../../../platform/system_browser.dart';
 import '../../../presentation/components/kedaya_shell.dart';
 import '../../../presentation/theme/kedaya_theme_extension.dart';
@@ -112,7 +113,16 @@ class CampusServicesPage extends ConsumerWidget {
       );
       return;
     }
-    // 桌面端没有内嵌浏览器：直接交给系统浏览器，而不是只复制链接。
+    // 桌面端：用**应用内**的 WebView 窗口打开（客户端持有会话），
+    // 同一个 profile 目录会持久化 cookie，所以登录一次之后，
+    // 其它校园系统再打开时通常已是登录态。没有 WebView2 时才退回系统浏览器。
+    if (desktopWebViewSupported &&
+        await openDesktopCampusWebView(
+          service.url,
+          title: service.name,
+        )) {
+      return;
+    }
     if (await openInSystemBrowser(service.url)) return;
     final WebViewPort port = ref.read(webViewProvider);
     final bool opened = await port.openOneTimeUrl(service.url);

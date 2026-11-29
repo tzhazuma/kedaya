@@ -85,3 +85,18 @@ CAMPUS_CAS_SERVICE=<公网地址>/api/v1/auth/cas/callback
 
 在完成第 1 步之前，客户端应当把 CAS 登录标为「待校方注册」，而不是让用户白跳一次。
 
+
+## 客户端持有会话（替代 CAS 注册的方案）
+
+学校 CAS 有 service 白名单，但这条路不需要我们注册：**每个校园系统访问的都是它自己
+已经注册过的 service**。因此客户端内置一个 WebView（桌面端用 `desktop_webview_window`
+→ WebView2 / WKWebView / WebKitGTK），用户在窗口里自己登录一次 egate，
+cookie 由 WebView 的 profile 目录持久化：
+
+- 登录页「在应用内登录学校账号」→ 打开 `https://egate.shanghaitech.edu.cn/`
+- 「校园服务」里每个条目 → 用**同一个 profile** 的窗口打开（`kedaya-campus-webview`）
+- 密码可以由 WebView2 自己的密码管理器记住（用户点保存），App 不落明文
+- 没有 WebView2 运行时 → 自动退回系统浏览器
+
+限制：会话属于这台设备的那个 WebView profile，换设备要重新登录；
+WebView 数据目录随卸载删除。

@@ -1,7 +1,7 @@
 name: kedaya
 description: 可达鸭 · 上海科技大学统一校园服务平台（Flutter 原生端 iOS / Android / 鸿蒙）
 publish_to: "none"
-version: 0.2.2+13
+version: 0.3.0+14
 
 environment:
   sdk: ">=3.6.2 <4.0.0"
@@ -30,6 +30,7 @@ dependencies:
   shared_preferences_ohos: ^2.2.0
   path_provider_ohos: ^2.2.1
   flutter_secure_storage_ohos: ^1.0.0
+  desktop_webview_window: 0.3.2
 
 dev_dependencies:
   build_runner: ^2.4.13
