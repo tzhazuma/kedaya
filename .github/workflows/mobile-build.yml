@@ -256,7 +256,10 @@ jobs:
         if: endsWith(github.ref_name, '-live')
         shell: pwsh
         run: |
-          $api = (Get-Content ops/live-api.txt -Raw).Trim()
+          # job 的 working-directory 是 apps/mobile，必须用绝对路径
+          $spec = Join-Path $env:GITHUB_WORKSPACE 'ops/live-api.txt'
+          if (-not (Test-Path $spec)) { throw "找不到 $spec" }
+          $api = (Get-Content $spec -Raw).Trim()
           if (-not $api) { throw 'ops/live-api.txt 为空' }
           "KEDAYA_FLAVOR=live" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "KEDAYA_API_BASE_URL=$api" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
