@@ -323,23 +323,24 @@ jobs:
       # 统一放到 `live-build` 预发布，任何人可匿名下载。
       - name: 上传到 live-build 预发布（仅 -live tag）
         if: endsWith(github.ref_name, '-live')
-        shell: pwsh
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          # 幂等：create 失败（已存在）不当作错误，重点看 upload 的结果。
-          gh release create live-build -R $env:REPO --prerelease `
-            --title "Live build" `
-            --notes "Verified builds that point at a real backend; the tunnel domain may change." 2>$null
-          Write-Host "create exit=$LASTEXITCODE (已存在时为非 0，忽略)"
-          $failed = $false
-          Get-ChildItem build/artifacts/*.zip | ForEach-Object {
-            Write-Host "uploading $($_.Name)"
-            gh release upload live-build $_.FullName --clobber -R $env:REPO
-            if ($LASTEXITCODE -ne 0) { $failed = $true }
-          }
-          if ($failed) { throw "live-build 上传失败" }
+          set -euo pipefail
+          # 与正式 Release 同一个 shell/token 组合（pwsh 下 gh 调用在这台 runner 上不工作）。
+          gh release create live-build -R "$GH_REPO" --prerelease             --title "Live build"             --notes "Verified builds that point at a real backend; the tunnel domain may change."             || echo "release live-build already exists"
+          shopt -s nullglob
+          zips=(build/artifacts/*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "::error::没有可上传的 zip"
+            exit 1
+          fi
+          for f in "${zips[@]}"; do
+            echo "uploading $f"
+            gh release upload live-build "$f" --clobber -R "$GH_REPO"
+          done
 
   # ------------------------------------------------------------------
   # Linux x64：tar.gz + deb
