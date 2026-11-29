@@ -436,22 +436,39 @@ function extractTitle(subject: string, bodyLines: readonly string[], kind: MailE
 function cleanSubject(raw: string): string {
   let title = raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
 
-  // Re: / Fwd: / 回复: / 转发:（可能叠加多层）
-  for (let index = 0; index < 4; index += 1) {
-    const next = title.replace(/^(?:re|fw|fwd|回复|转发)\s*[:：]\s*/i, '').trim();
-    if (next === title) break;
-    title = next;
+  // 多轮应用：转发残留、口语前缀、标签、类型前缀、前导标点会交替出现
+  // （真实样本：`就在今天! 【2027届校招宣讲会-43】-比亚迪…`），一轮清不干净。
+  for (let pass = 0; pass < 4; pass += 1) {
+    const before = title;
+
+    // Re: / Fwd: / 回复: / 转发:（可能叠加多层）
+    title = title.replace(/^(?:re|fw|fwd|回复|转发)\s*[:：]\s*/i, '').trim();
+
+    // 口语时间前缀：`就在今天!` / `就在今晚，`（带标点才去掉，避免吃掉正文式标题）
+    title = title.replace(/^就在(?:今天|今晚|明晚|明天)\s*[!！,，、:：]?\s*/u, '').trim();
+
+    // 开头标签：`[Seminar]` / `【讲座】`（可能叠加）
+    title = title.replace(/^(?:(?:\[[^\]]{1,24}\]|【[^】]{1,24}】)\s*)+/g, '');
+
+    // 类型前缀：`讲座：` / `Lecture: ` / `会议通知：`
+    title = title.replace(
+      /^(?:(?:讲座|会议|宣讲会|seminar|lecture|meeting|conference|invitation|invite)\s*[:：|-]\s*)+/i,
+      '',
+    );
+    title = title.replace(/^(?:(?:讲座|会议|宣讲会)?通知|邀请函|邀请|通知|公告)\s*[:：|-]\s*/i, '');
+
+    // 前导标点：邮件客户端 / 转发残留的 `-`、`—`、`|` 之类
+    title = title.replace(/^[-—–·•|:：]\s*/u, '').trim();
+
+    if (title === before) break;
   }
 
-  // 开头标签：`[Seminar]` / `【讲座】`（可能叠加）
-  title = title.replace(/^(?:(?:\[[^\]]{1,24}\]|【[^】]{1,24}】)\s*)+/g, '');
-
-  // 类型前缀：`讲座：` / `Lecture: ` / `会议通知：`
-  title = title.replace(
-    /^(?:(?:讲座|会议|宣讲会|seminar|lecture|meeting|conference|invitation|invite)\s*[:：|-]\s*)+/i,
-    '',
-  );
-  title = title.replace(/^(?:(?:讲座|会议|宣讲会)?通知|邀请函|邀请|通知|公告)\s*[:：|-]\s*/i, '');
+  // 末尾的时间括号：`(11月18日下午13:00)` / `（周三 19:00）`。
+  // 时间已经由 `findEventTime` 单独抽出，留在标题里只是噪声；
+  // 限定"括号里含 时:分"才删，避免误删标题本身的括号说明。
+  title = title
+    .replace(/[（(][^（）()]{0,24}?\d{1,2}\s*[:：]\s*\d{2}[^（）()]{0,8}[)）]\s*$/u, '')
+    .trim();
 
   return title.replace(/\s+/g, ' ').trim();
 }

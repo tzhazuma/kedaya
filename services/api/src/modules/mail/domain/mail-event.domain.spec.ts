@@ -251,6 +251,36 @@ describe('extractEventFromMail · 活动扩展字段（可选、向后兼容）'
   });
 });
 
+describe('extractEventFromMail · 标题清洗（真实邮件样本）', () => {
+  const BODY = [
+    '各位老师、同学：',
+    '',
+    '兹定于 2026年10月20日（周二）14:00 在图书馆 302 举办宣讲会。',
+  ].join('\n');
+
+  it('去掉转发残留的前导横线', () => {
+    const result = extract('-普析通用仪器2026届秋季校园招聘宣讲会', BODY);
+    expect(result?.title).toBe('普析通用仪器2026届秋季校园招聘宣讲会');
+  });
+
+  it('去掉「就在今天!」口语前缀与标签，并继续清理后面的前导横线', () => {
+    const result = extract('就在今天! 【2026届校招宣讲会-43】-比亚迪2026届全球校园招聘', BODY);
+    expect(result?.title).toBe('比亚迪2026届全球校园招聘');
+  });
+
+  it('去掉标题末尾的时间括号（时间已单独抽出）', () => {
+    const result = extract('创意与艺术学院2026青年学者论坛邀请(11月18日下午13:00)', BODY);
+    expect(result?.title).toBe('创意与艺术学院2026青年学者论坛邀请');
+    expect(result?.startsAt).toBeTruthy();
+  });
+
+  it('不误删标题里的非时间括号', () => {
+    const result = extract('《人工智能导论》课程说明会（本科生专场）', BODY);
+    // NFKC 归一化会把全角括号变成半角，这是既有行为
+    expect(result?.title).toBe('《人工智能导论》课程说明会(本科生专场)');
+  });
+});
+
 describe('extractEventFromMail · 参数边界', () => {
   it('receivedAt 非法时抛 RangeError（配置错误不能静默）', () => {
     expect(() =>
