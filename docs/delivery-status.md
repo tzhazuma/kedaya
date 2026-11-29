@@ -62,7 +62,7 @@ macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/bui
 
 | 包 | 结果 |
 | --- | --- |
-| `@kedaya/api`（Windows） | **1845 通过 / 0 失败 / 18 跳过**，typecheck 与 lint 通过 |
+| `@kedaya/api`（Windows） | **1857 通过 / 0 失败 / 18 跳过**，typecheck 与 lint 通过 |
 | `apps/mobile`（Flutter） | **1259 通过 / 0 失败**，`flutter analyze` 0 issue |
 | `@kedaya/miniapp` 构建 | `build:weapp` + `verify:weapp` 通过；主包 1.73 MiB（上限 2），22 个分包 |
 | HAP | `flutter build hap --release` 通过，`pack.info` 为 `versionName 0.2.2 / versionCode 13` |
@@ -73,6 +73,16 @@ macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/bui
 `test/domain/cas_callback_test.dart`（授权码提取，含"中文句子不能被当成 code"）。
 界面预览用临时 golden 测试渲染成 PNG（`Downloads/kedaya-ui-preview/`），
 预览文件与测试均不入库 —— golden 跨平台渲染有差异，不能做 CI 断言。
+
+### 服务端自动化（2026-11-29）
+
+三个"以前需要人肉触发"的环节现在是常驻的，且都在 5090 上实测过：
+
+| 能力 | 开关 | 实测 |
+| --- | --- | --- |
+| 校园邮箱定时同步 | `MAIL_SYNC_WORKER_ENABLED=true`（默认 30 分钟） | `lastSyncAt` 自动前进，`scanned=100 matched=21` |
+| 提醒派发 | `ACTIVITY_REMINDER_WORKER_ENABLED=true`（默认 60 秒） | 日志「抢占 1，送达 1」，提醒变 `sent`，`Notification` 新增 1 条 |
+| 邮件标题清洗 | 无（始终生效） | 重扫后前导横线与「就在今天!」消失 |
 
 ### 0.3.0 桌面端实测（2026-11-29）
 
