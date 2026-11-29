@@ -74,6 +74,19 @@ macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/bui
 界面预览用临时 golden 测试渲染成 PNG（`Downloads/kedaya-ui-preview/`），
 预览文件与测试均不入库 —— golden 跨平台渲染有差异，不能做 CI 断言。
 
+### 0.3.0 桌面端实测（2026-11-29）
+
+在 Windows 上直接运行 `kedaya-0.3.0-windows-x64-portable.zip` 验证：
+
+- 首页 → 「我的」→「用学校统一身份登录」→「在应用内登录学校账号」，
+  应用内**真的**弹出了独立窗口（标题「学校统一身份认证」），
+  并加载 `https://egate-new.shanghaitech.edu.cn/index.html#/`
+  （页面标题「上海科技大学校园服务平台」）。
+- 这条链路不依赖学校为我们注册 CAS service：窗口访问的是 egate 自己的入口，
+  会话（cookie）由 WebView2 的 profile 目录持久化，之后「校园服务」里的
+  OA / E云课堂 / 教务用同一 profile 打开即可复用。
+- 没有 WebView2 运行时或 ARM64 空壳包时，按钮会回退系统浏览器，并在界面上说明。
+
 ### 服务端（校内 5090，2026-11-29 实跑）
 
 已升级到 `3fb181c`（0.2.2）并通过 systemd 托管运行；公网经 cloudflared quick tunnel
