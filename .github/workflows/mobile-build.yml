@@ -319,6 +319,25 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+      # `-live` tag 的产物不进正式 Release（域名会漂移），但也需要一个能取的入口：
+      # 统一放到 `live-build` 预发布，任何人可匿名下载。
+      - name: 上传到 live-build 预发布（仅 -live tag）
+        if: endsWith(github.ref_name, '-live')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          $tag = 'live-build'
+          gh release view $tag -R $env:REPO 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag -R $env:REPO --prerelease --title 'Live build（验证用）' `
+              --notes '连真实后端的包，仅供验证；隧道域名漂移后会失效。'
+          }
+          Get-ChildItem build/artifacts/*.zip | ForEach-Object {
+            gh release upload $tag $_.FullName --clobber -R $env:REPO
+          }
+
   # ------------------------------------------------------------------
   # Linux x64：tar.gz + deb
   # ------------------------------------------------------------------
