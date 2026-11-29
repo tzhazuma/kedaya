@@ -354,6 +354,10 @@ jobs:
             flutter create --platforms=linux --org cn.shanghaitech --project-name kedaya --no-pub .
           fi
 
+      - name: 安装 Linux WebView 依赖（desktop_webview_window 需要 WebKitGTK-4.1）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev
       - name: 解析依赖（锁定 pubspec.lock）
         run: flutter pub get
 
@@ -452,6 +456,11 @@ jobs:
             echo "VERSION=$version"
             echo "BUILD_NUMBER=$build_number"
           } >> "$GITHUB_ENV"
+
+      - name: 安装 Linux WebView 依赖（desktop_webview_window 需要 WebKitGTK-4.1）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev
 
       - name: 解析依赖（锁定 pubspec.lock）
         run: flutter pub get
