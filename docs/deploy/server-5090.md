@@ -250,3 +250,30 @@ Cloudflare Access / nginx 负责注入；校园服务器上用了一个 30 行�
 
 > 换隧道域名后记得同步更新客户端构建用的 `KEDAYA_API_BASE_URL`：
 > `grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" ~/cf.log | tail -1`
+
+## 让客户端连上真实后端
+
+发布的安装包默认是 `KEDAYA_FLAVOR=mock`（本机数据，不联网）。要连这套服务端：
+
+```bash
+# 1) 取当前隧道域名（每次重启都会变）
+grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" ~/cf.log | tail -1
+
+# 2) 在本机跑一键脚本（写仓库变量 + dispatch 只构建 Windows）
+bash kd-tools/kd-live-build.sh https://<上面那个域名>
+
+# 3) 取产物
+gh run download <run-id> -R tzhazuma/kedaya -n kedaya-windows-x64
+```
+
+脚本做的事：写 `KEDAYA_FLAVOR=live` 与 `KEDAYA_API_BASE_URL=<域名>` 两个仓库变量，
+再 dispatch `mobile-build.yml`（只开 Windows x64）。产物里的客户端会直接打这个域名。
+
+已验证的部分（2026-11-29）：
+
+- 公网不带任何 token 调 `/api/v1/auth/account/login` → **201**，返回用户与 accessToken；
+  说明「隧道 → 注入代理 → API」这条链对客户端是可用的（客户端不需要内嵌 edge token）。
+- 客户端侧不需要额外鉴权头；登录后可依次调用 `/mail/*`、`/activities/*`。
+
+未验证的部分：live 模式的 Windows 安装包**没有实跑过**（本机没有 Visual Studio，
+只能由 CI 构建）。另外 quick tunnel 域名漂移，固定域名之前这个包只能"当次可用"。
