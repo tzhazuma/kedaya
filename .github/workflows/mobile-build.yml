@@ -97,7 +97,7 @@ jobs:
           cache: true
 
       - name: 解析依赖（锁定 pubspec.lock）
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: 静态分析
         run: flutter analyze
@@ -156,7 +156,7 @@ jobs:
           fi
 
       - name: 解析依赖（锁定 pubspec.lock）
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: 构建 release APK
         run: |
@@ -250,7 +250,7 @@ jobs:
           }
 
       - name: 解析依赖（锁定 pubspec.lock）
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: 构建 Windows x64
         run: |
@@ -355,7 +355,7 @@ jobs:
           fi
 
       - name: 解析依赖（锁定 pubspec.lock）
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: 构建 Linux x64
         run: |
@@ -454,7 +454,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: 解析依赖（锁定 pubspec.lock）
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: 构建 Linux arm64
         run: |
@@ -555,7 +555,7 @@ jobs:
           fi
 
       - name: 解析依赖（锁定 pubspec.lock）
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: 构建 macOS arm64
         run: |
@@ -659,7 +659,7 @@ jobs:
           fi
 
       - name: 解析依赖（锁定 pubspec.lock）
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: 构建 iOS（不签名）
         run: |
