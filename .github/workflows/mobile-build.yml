@@ -249,6 +249,19 @@ jobs:
             flutter create --platforms=windows --org cn.shanghaitech --project-name kedaya --no-pub .
           }
 
+      # `mobile-v*-live` 的 tag：从仓库内文件读当前隧道地址，改用 live 配置。
+      # 这样不依赖 gh 变量（本机 gh 调 API 经常超时），域名变了只需要改
+      # ops/live-api.txt 一行。
+      - name: 解析 live 配置（仅 -live tag）
+        if: endsWith(github.ref_name, '-live')
+        shell: pwsh
+        run: |
+          $api = (Get-Content ops/live-api.txt -Raw).Trim()
+          if (-not $api) { throw 'ops/live-api.txt 为空' }
+          "KEDAYA_FLAVOR=live" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "KEDAYA_API_BASE_URL=$api" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "live api=$api"
+
       - name: 解析依赖（锁定 pubspec.lock）
         run: flutter pub get
 
