@@ -200,3 +200,33 @@ MAIL_CREDENTIAL_ENC_KEY=<openssl rand -hex 32>   # AES-256-GCM 主密钥，生�
   所以「提升 → 确认」之后看不到提醒属正常。
 - `confirm` / `imports/mail` 都挂了 `IdempotencyInterceptor`，调用必须带 `Idempotency-Key`，
   否则会被拒。
+
+## 提醒派发（2026-11-29 实测）
+
+`ActivityReminderWorker` 已上线并验证：
+
+```
+ACTIVITY_REMINDER_WORKER_ENABLED=true
+ACTIVITY_REMINDER_WORKER_INTERVAL_MS=60000   # 默认 60 秒，下限 30 秒
+```
+
+实测：把一条 `pending` 提醒的 `remindAt` 调到过去，下一轮后日志出现
+
+```
+[ActivityReminderWorker] 提醒派发：抢占 1，送达 1，失败 0，取消 0
+```
+
+数据库里该行变成 `sent` 且有 `sentAt`，`Notification` 表新增 1 条站内信。
+
+⚠️ **手动改时间必须写 UTC 朴素值**。`ActivityReminder.remindAt` 是
+`timestamp without time zone`，应用层写入的是 UTC 墙钟；用 `now()`（带时区、
+会转成本地 20:xx）更新会让它看起来在未来 8 小时，worker 自然抢不到：
+
+```sql
+-- 对：UTC 朴素时间
+UPDATE "ActivityReminder" SET "remindAt" = (now() at time zone 'utc') - interval '2 minutes'
+WHERE status = 'pending';
+```
+
+另外应用日志不在 journal 里：unit 的 `StandardOutput=append:%h/api.log`，
+排障看 `~/api.log`。
