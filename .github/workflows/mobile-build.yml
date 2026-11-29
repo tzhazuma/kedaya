@@ -717,6 +717,7 @@ jobs:
       ) &&
       !endsWith(github.ref_name, '-arm64') &&
       !endsWith(github.ref_name, '-miniapp') &&
+      !endsWith(github.ref_name, '-live') &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest

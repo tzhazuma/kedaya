@@ -66,7 +66,10 @@ final class AppEnvironment {
   /// 从 `--dart-define` 读取；未提供时默认 mock。
   static AppEnvironment fromDartDefine() {
     final AppFlavor flavor = switch (_flavorOverride) {
-      'prod' => AppFlavor.prod,
+      // `live` 是对外文档里更常用的说法，接受它作为 `prod` 的别名。
+      // 以前只认 prod，写 live 会静默落回 mock —— 打出来的包看似"连后端"，
+      // 实际仍然用本机数据，非常难发现。
+      'prod' || 'live' => AppFlavor.prod,
       'dev' => AppFlavor.dev,
       'mock' => AppFlavor.mock,
       _ => AppFlavor.mock,
