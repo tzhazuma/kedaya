@@ -277,3 +277,26 @@ gh run download <run-id> -R tzhazuma/kedaya -n kedaya-windows-x64
 
 未验证的部分：live 模式的 Windows 安装包**没有实跑过**（本机没有 Visual Studio，
 只能由 CI 构建）。另外 quick tunnel 域名漂移，固定域名之前这个包只能"当次可用"。
+
+## 用一个 tag 产出「连真实后端」的包（推荐）
+
+本机 `gh workflow run` 经常超时（WSL 里 gh 调 API 会卡），所以改成 **tag 触发**：
+
+```
+ops/live-api.txt           # 一行：当前隧道地址
+mobile-vX.Y.Z-live         # tag 后缀 -live 表示"只构建、不发 Release"
+```
+
+`mobile-build.yml` 的 Windows job 在 `-live` tag 下会读 `ops/live-api.txt`，
+用 `GITHUB_ENV` 覆盖 `KEDAYA_FLAVOR=live` 与 `KEDAYA_API_BASE_URL=<地址>`；
+其他平台仍走仓库变量（默认 mock）。域名变了改那一行文件、重打 tag 即可。
+
+顺带修掉一个静默陷阱：客户端的 `KEDAYA_FLAVOR` 以前只认 `mock/dev/prod`，
+写 `live` 会落回 `mock`，包看起来"连后端"其实还是本机数据；现在 `live` 是 `prod` 的别名。
+
+取产物：
+
+```bash
+gh run list -R tzhazuma/kedaya --workflow mobile-build.yml --limit 1
+gh run download <run-id> -R tzhazuma/kedaya -n kedaya-windows-x64
+```
