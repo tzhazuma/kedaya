@@ -100,3 +100,35 @@ cookie 由 WebView 的 profile 目录持久化：
 
 限制：会话属于这台设备的那个 WebView profile，换设备要重新登录；
 WebView 数据目录随卸载删除。
+
+## 真实邮箱链路（2026-11-29 打通并验证）
+
+`.env` 里补齐了两组配置后，注册验证码与校园邮箱同步都在**真实部署**上跑通：
+
+```
+MAIL_TRANSPORT=smtp
+SMTP_HOST=smtp.shanghaitech.edu.cn
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_FROM=<发信地址>
+SMTP_USER=<发信地址>
+SMTP_PASS=<客户端专用密码>
+MAIL_CREDENTIAL_ENC_KEY=<openssl rand -hex 32>   # AES-256-GCM 主密钥，生成后不要再改
+```
+
+实测（公网 API，带 `x-edge-token`）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| `POST /auth/account/register/code` | 201，**邮件真的发出**，IMAP 立即收到（主题「【可达鸭】注册验证码」） |
+| `POST /auth/account/register` | 201，返回 accessToken |
+| `POST /mail/account`（imap.shanghaitech.edu.cn:993 + 专用密码） | 201，`status: active`，密码经 AES-256-GCM 落库 |
+| `POST /mail/sync` | 201，`scanned=100 matched=21 stored=21` |
+| `GET /mail/events` | 200，**21 条真实活动**（青年学者论坛、比亚迪校招、图信中心培训等） |
+
+两个容易踩的坑：
+
+- **没有 SMTP 时验证码只写服务端日志**（`ConsoleMailAdapter`），注册永远收不到邮件；
+  生产（`NODE_ENV=production`）没配 SMTP 会直接拒绝启动。
+- **没有 `MAIL_CREDENTIAL_ENC_KEY` 时绑定邮箱返回 500 `MAIL_ENC_KEY_MISSING`**；
+  这个密钥是加密校园邮箱口令的主密钥，一旦写入并产生数据就不要更换。
