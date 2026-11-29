@@ -150,3 +150,11 @@ MAIL_CREDENTIAL_ENC_KEY=<openssl rand -hex 32>   # AES-256-GCM 主密钥，生�
 - 已 `stale` 的账号不参与；
 - 日志走 Nest `Logger`，前缀 `[MailSyncWorker]`；本机 unit 的 `StandardOutput` 没接 journal，
   所以看不到应用日志，验证请看数据库 `MailAccount.lastSyncAt` 是否随间隔更新。
+
+实测（2026-11-29）：把间隔临时设成下限 5 分钟并重启，`lastSyncAt` 从手动同步的
+`11:38:10Z` 自动前进到 `11:50:34Z`，`MailEvent` 仍 21 条（没有新邮件时不制造重复）。
+验证完已把间隔恢复为 30 分钟。
+
+> 查库用 socket 而不是 TCP：`DATABASE_URL` 是
+> `postgresql://tangzh@localhost/kedaya?host=/var/run/postgresql&schema=public`，
+> `psql -d kedaya` 走 peer 认证；直接 `psql "$DATABASE_URL"` 会被 `?schema=` 拒绝。
