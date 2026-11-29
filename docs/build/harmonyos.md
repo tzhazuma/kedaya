@@ -245,3 +245,26 @@ flutterEngine.getPlugins()?.add(new FlutterSecureStorageOhosPlugin());
 | 真机/模拟器验证 | 未做 |
 | GitHub 托管 runner | **不可用**（工具链数 GB + 华为账号许可） |
 | 上架 AppGallery | 未做 |
+
+## 8. 把 HAP 附加到 GitHub Release
+
+HAP 只能在本地/自托管机构建，所以它总是"先有文件、后补上传"。2026-11-29 实测两条路：
+
+| 通道 | 结果 |
+| --- | --- |
+| 本机 `gh release upload`（WSL） | **不可靠**：凭证读取会卡（`gh auth token` 直接超时）；偶发 `HTTP 400 You have sent an invalid request`（GitHub 反滥用拦截，`gh api` 上传同样被拦） |
+| `attach-asset` workflow | 需要产物的**公网 URL**；`trycloudflare` 快速隧道当日被 429 限流（`Tunnelstore request failed`），没能验证完成 |
+| 网页手动上传 | **可用**，见下 |
+
+手动上传（推荐，一次点击）：
+
+1. 打开 https://github.com/tzhazuma/kedaya/releases/tag/mobile-vX.Y.Z
+2. 把 `kedaya-X.Y.Z-harmonyos-release-unsigned.hap` 拖到 Assets 区
+3. 若还要校验和，一并拖上 `SHA256SUMS.harmonyos.txt`（`sha256sum *.hap > SHA256SUMS.harmonyos.txt`）
+
+`attach-asset` 的用法（等隧道限流解除后）：把产物临时放到一台有公网入口的机器
+（例如 `python3 -m http.server 8099 --directory ~/public` + `cloudflared tunnel --url http://127.0.0.1:8099`），
+然后往 `ops/attach-asset.txt` 写一行 `tag|url|filename` 并 push；
+workflow 会用仓库自带的 `GITHUB_TOKEN` 下载、校验 `pack.info`、再上传，完成后把该文件清空即可。
+
+> 注意：HAP 未签名，`hdc install` 会被拒；需要 DevEco 里配置自己的签名材料。

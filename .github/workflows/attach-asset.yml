@@ -1,0 +1,81 @@
+name: Attach external asset to a Release
+
+# 鸿蒙 HAP 只能在本地/自托管机构建，而本机 gh 的凭证读取不稳定
+# （`gh auth token` 直接超时，upload 返回 0 但资产没出现）。
+# 这里换成一条不依赖本机凭证的通道：
+#
+#   1. 把产物临时放到一台有公网入口的机器上（例如 5090 + cloudflared）；
+#   2. 往 `ops/attach-asset.txt` 写一行 `tag|url|filename`；
+#   3. push —— 本 workflow 用仓库自带的 GITHUB_TOKEN 下载并上传到该 Release；
+#   4. 清空 `ops/attach-asset.txt` 再 push 一次，避免重复上传。
+on:
+  push:
+    paths:
+      - 'ops/attach-asset.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    name: 下载并附加到 Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 解析待附加资产
+        id: spec
+        run: |
+          set -euo pipefail
+          line=$(grep -v '^\s*#' ops/attach-asset.txt | grep -v '^\s*$' | head -1 || true)
+          if [ -z "$line" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "没有待附加的资产"
+            exit 0
+          fi
+          tag=${line%%|*}
+          rest=${line#*|}
+          url=${rest%%|*}
+          name=${rest#*|}
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag url=$url name=$name"
+
+      - name: 下载
+        if: steps.spec.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -m 600 -o "/tmp/${{ steps.spec.outputs.name }}" "${{ steps.spec.outputs.url }}"
+          ls -lh "/tmp/${{ steps.spec.outputs.name }}"
+          ( cd /tmp && sha256sum "${{ steps.spec.outputs.name }}" > "SHA256SUMS.${{ steps.spec.outputs.name }}.txt" )
+
+      - name: 结构校验（不许把任意文件当安装包传上去）
+        if: steps.spec.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          f="/tmp/${{ steps.spec.outputs.name }}"
+          case "${{ steps.spec.outputs.name }}" in
+            *.hap)
+              unzip -l "$f" | grep -q 'pack.info' || { echo '::error::不是 HAP（缺 pack.info）'; exit 1; }
+              unzip -p "$f" pack.info | head -c 400
+              ;;
+            *)
+              echo '::error::该 workflow 只接受 .hap；其它资产应由对应平台构建上传'
+              exit 1
+              ;;
+          esac
+
+      - name: 上传到 Release
+        if: steps.spec.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release upload "${{ steps.spec.outputs.tag }}" \
+            "/tmp/${{ steps.spec.outputs.name }}" \
+            "/tmp/SHA256SUMS.${{ steps.spec.outputs.name }}.txt" \
+            --clobber -R "${{ github.repository }}"
+          gh release view "${{ steps.spec.outputs.tag }}" -R "${{ github.repository }}" --json assets --jq '.assets[].name' | sort
