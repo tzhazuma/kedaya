@@ -50,6 +50,9 @@ on:
   push:
     tags:
       - "mobile-v*"
+      # `mobile-vX.Y.Z-arm64` 只驱动 Windows ARM64 工作流（产物并入同一个 Release）。
+      # 不排除的话，主构建会把 -arm64 当成一个独立 Release 再发一遍全平台包。
+      - "!mobile-v*-arm64"
 
 concurrency:
   group: mobile-build-${{ github.ref }}
