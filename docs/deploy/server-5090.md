@@ -176,3 +176,27 @@ MAIL_CREDENTIAL_ENC_KEY=<openssl rand -hex 32>   # AES-256-GCM 主密钥，生�
 线上重扫验证：清掉该账号的 `MailEvent` 并把 `lastSyncAt` 置空后再同步，
 `scanned=100 matched=21 stored=21`，标题里的前导横线与口语前缀都消失了
 （仍会有少量正文式噪声，例如「会议手册-…」，属于可接受的残留）。
+
+## 活动 → 日程 → 提醒（2026-11-29 实测闭环）
+
+邮件归一出的活动与活动域是两张表，中间靠显式提升打通。线上实测（`127.0.0.1:3000`）：
+
+| 步骤 | 接口 | 结果 |
+| --- | --- | --- |
+| 列出邮件活动 | `GET /mail/events` | 200，21 条 |
+| 提升为候选活动 | `POST /activities/imports/mail {eventIds:[…]}` | 201，返回 `source: campus-mail` 的 candidate |
+| 确认 | `POST /activities/items/:id/confirm` | 200 |
+| 看提醒 | `GET /activities/reminders` | **0 条** —— 因为这批活动都已过去 |
+
+再手工建一条 **3 天后**的活动验证提醒：
+
+- `POST /activities/items` → 201（`state: candidate`）
+- `POST /activities/items/:id/confirm` → 200
+- `GET /activities/reminders` → **1 条**，`remindAt` 正好是开始前 1 小时，`status: pending`
+
+结论与注意事项：
+
+- **已过去的活动确认后不会生成提醒**（这是刻意的，不是漏生成）；邮件同步抓到的多是历史邮件，
+  所以「提升 → 确认」之后看不到提醒属正常。
+- `confirm` / `imports/mail` 都挂了 `IdempotencyInterceptor`，调用必须带 `Idempotency-Key`，
+  否则会被拒。
