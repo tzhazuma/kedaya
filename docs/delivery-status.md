@@ -77,8 +77,9 @@ macOS / iOS 的本地构建步骤见 `docs/build/apple.md`；鸿蒙见 `docs/bui
 已升级到 `3fb181c`（0.2.2）并通过 systemd 托管运行；公网经 cloudflared quick tunnel
 可达（本机与服务器两侧均验证：带边缘令牌请求业务端点返回业务层 400，而非 404/502）。
 数据库仍是本机 PostgreSQL 16 的 13 份迁移，schema 未变，因此本次只换代码。
-部署与回滚步骤、当前隧道地址的取法、以及真实 CAS 仍缺的 `CAMPUS_*` 配置
-见 `docs/deploy/server-5090.md`。
+部署与回滚步骤、当前隧道地址的取法、以及真实 CAS 的结论
+见 `docs/deploy/server-5090.md`（CAS 已配置并生成登录地址，但学校返回
+「应用未注册」——service 白名单，需信息办注册固定回调后才能真实登录）。
 
 ### 2026-11-25 基线
 

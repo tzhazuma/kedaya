@@ -63,9 +63,9 @@ curl -s http://127.0.0.1:20245/ready   # {"status":"200","readyConnections":1}
 要固定域名需要 Cloudflare 命名隧道 + 自有域名（或 Tailscale Funnel），两者都要账号；
 在拿到域名之前，客户端应把 API 地址做成可配置项，而不是写死。
 
-## 仍未配置（真实登录的前提）
+## 真实 CAS：当前受阻于「应用未注册」
 
-`.env` 里**没有** `CAMPUS_*`：CAS 登录会直接 400。真实启用需要：
+`.env` 里已按下列方式配置好（2026-11-29）：
 
 ```
 CAMPUS_CAS_MODE=live
@@ -73,5 +73,15 @@ CAMPUS_CAS_URL=https://ids.shanghaitech.edu.cn/authserver
 CAMPUS_CAS_SERVICE=<公网地址>/api/v1/auth/cas/callback
 ```
 
-`CAMPUS_CAS_SERVICE` 必须是校方认可的回调；改完重启 `kedaya-api`，
-用 `curl -H "x-edge-token: …" .../auth/cas/login-url` 应返回可打开的登录地址。
+`GET /api/v1/auth/cas/login-url` 现在会返回可打开的登录地址，但**学校端会拒绝**：
+
+> 统一身份认证 · **应用未注册** · 不允许使用认证服务来认证您访问的目标应用。
+
+也就是说上科大 CAS 有 service 白名单，任意回调都不可用。要真实登录只能：
+
+1. 把上面这个 `CAMPUS_CAS_SERVICE` 提交信息办注册（需要固定的公网域名——quick tunnel
+   每次重启都会变，注册前应先解决域名，否则注册完就失效）；
+2. 校方放行后，同一接口返回的地址即可正常登录，后端 `/auth/cas/callback` 收 ticket。
+
+在完成第 1 步之前，客户端应当把 CAS 登录标为「待校方注册」，而不是让用户白跳一次。
+
