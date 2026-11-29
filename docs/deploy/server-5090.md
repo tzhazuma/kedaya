@@ -300,3 +300,31 @@ mobile-vX.Y.Z-live         # tag 后缀 -live 表示"只构建、不发 Release"
 gh run list -R tzhazuma/kedaya --workflow mobile-build.yml --limit 1
 gh run download <run-id> -R tzhazuma/kedaya -n kedaya-windows-x64
 ```
+
+## live 包的现状（2026-11-29，如实记录）
+
+**能工作的部分**
+
+- `-live` tag 能正确读取 `ops/live-api.txt`，`解析 live 配置` 步骤成功；
+- Windows job 的 `构建 Windows x64` 成功（产物在 artifact `kedaya-windows-x64`）；
+- 公网入口不需要客户端持有 edge token（注入代理已验证：登录 201）。
+
+**没跑通的部分：把 live 产物发布出去**
+
+同一段「上传到 live-build」步骤连续五次失败，试过 pwsh、bash、`secrets.GITHUB_TOKEN`、
+`github.token`、幂等 create、去掉中文标题，全部在 runner 上失败；而正式 Release 的
+同名 `gh` 调用一直是成功的，所以差异点还没定位（缺 job 日志：本机 gh 调 API 超时，
+拿不到 step log）。
+
+**因此 live 包目前只能手动取**：
+
+1. 打开 https://github.com/tzhazuma/kedaya/actions/workflows/mobile-build.yml
+2. 找 tag `mobile-v0.3.1-live` 的那次运行（`-live` 后缀不会发正式 Release）
+3. 下载 artifact `kedaya-windows-x64`
+4. 解压 `kedaya-<version>-windows-x64-portable.zip` 直接运行
+
+live 模式与 mock 的区别只在于 `KEDAYA_FLAVOR=live` + `KEDAYA_API_BASE_URL`，
+所以也可以在任何一次本地/CI 构建里手动传这两个 `--dart-define`。
+
+**结论（避免误读）**：客户端连真实后端这件事，服务端一侧（代理注入、公网可达、登录 201）
+已经验证；**客户端 live 包本身还没有实跑过**，不能算已验证。
