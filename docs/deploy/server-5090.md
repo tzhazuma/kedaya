@@ -132,3 +132,21 @@ MAIL_CREDENTIAL_ENC_KEY=<openssl rand -hex 32>   # AES-256-GCM 主密钥，生�
   生产（`NODE_ENV=production`）没配 SMTP 会直接拒绝启动。
 - **没有 `MAIL_CREDENTIAL_ENC_KEY` 时绑定邮箱返回 500 `MAIL_ENC_KEY_MISSING`**；
   这个密钥是加密校园邮箱口令的主密钥，一旦写入并产生数据就不要更换。
+
+## 邮件定时同步（2026-11-29 加入）
+
+此前只有 `POST /mail/sync` 这条手动路径：用户不开 App 就永远不拉新邮件。
+现在服务端有 `MailSyncWorker`：
+
+| 配置 | 含义 |
+| --- | --- |
+| `MAIL_SYNC_WORKER_ENABLED=true` | 打开（默认 **关闭**，避免测试/本地环境悄悄对外连 IMAP） |
+| `MAIL_SYNC_WORKER_INTERVAL_MS=1800000` | 间隔，默认 30 分钟；低于 5 分钟按 5 分钟算 |
+
+行为要点：
+
+- 遍历 `MailAccount.status = active` 的账号，逐个调用同一套 `sync`（与手动同步**完全同一条**代码路径）；
+- **单个账号失败不影响其它账号**（某人改了密码不该让全站停摆），失败只计入结果、不重试风暴；
+- 已 `stale` 的账号不参与；
+- 日志走 Nest `Logger`，前缀 `[MailSyncWorker]`；本机 unit 的 `StandardOutput` 没接 journal，
+  所以看不到应用日志，验证请看数据库 `MailAccount.lastSyncAt` 是否随间隔更新。
