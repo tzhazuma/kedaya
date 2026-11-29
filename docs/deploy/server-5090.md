@@ -230,3 +230,23 @@ WHERE status = 'pending';
 
 另外应用日志不在 journal 里：unit 的 `StandardOutput=append:%h/api.log`，
 排障看 `~/api.log`。
+
+## 边缘鉴权注入代理（2026-11-29 加入）
+
+API 的 `edge-token.middleware.ts` 要求所有 `/api/v1` 请求带 `x-edge-token`，
+而客户端**不应该**内嵌这个共享密钥（反编译即泄露）。真实部署里这层通常由
+Cloudflare Access / nginx 负责注入；校园服务器上用了一个 30 行的 Node 代理：
+
+```
+客户端 → cloudflared → 127.0.0.1:3010（注入 x-edge-token）→ 127.0.0.1:3000
+```
+
+- 服务：systemd user unit `kedaya-proxy.service`（`~/kedaya-proxy/proxy.mjs`，无第三方依赖）
+- 隧道 `kedaya-tunnel.service` 的 `--url` 已改为 `http://127.0.0.1:3010`
+- token 只在服务器侧读取 `services/api/.env`，**不下发**给任何客户端
+
+实测：不带 token 请求代理的 `/api/v1/auth/account/login` 返回 **201**（到业务层），
+公网入口同样 201；而直连 3000 仍是 401「缺少或错误的边缘访问令牌」。
+
+> 换隧道域名后记得同步更新客户端构建用的 `KEDAYA_API_BASE_URL`：
+> `grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" ~/cf.log | tail -1`
